@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SI ↔ Imperial Converter — Matteo Iannetti</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800&family=Rajdhani:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg-deep:       #020810;
+    --bg-panel:      #060f1e;
+    --bg-card:       #091526;
+    --bg-card-hover: #0d1e35;
+    --border-dim:    #0d2a4a;
+    --border-glow:   #1a5fa0;
+    --accent-sky:    #2196f3;
+    --accent-cyan:   #00e5ff;
+    --accent-bright: #64b5f6;
+    --accent-gold:   #ffc107;
+    --text-primary:  #e8f4ff;
+    --text-secondary:#7fb3d3;
+    --text-muted:    #3a6080;
+    --text-dim:      #1e4060;
+    --glow-sm:       0 0 8px rgba(33,150,243,0.4);
+    --glow-md:       0 0 20px rgba(33,150,243,0.3);
+    --glow-lg:       0 0 40px rgba(33,150,243,0.2);
+    --font-display:  'Orbitron', monospace;
+    --font-mono:     'Share Tech Mono', monospace;
+    --font-body:     'Rajdhani', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 16px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND GRID ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(33,150,243,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(33,150,243,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(33,150,243,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative; z-index: 10;
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--border-dim);
+    background: linear-gradient(180deg, rgba(9,21,38,0.95) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 4px; }
+
+  .header-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .header-title {
+    font-family: var(--font-display);
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    text-shadow: var(--glow-sm);
+    line-height: 1.1;
+  }
+
+  .header-title span { color: var(--accent-cyan); }
+
+  .header-author {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  .header-author em {
+    font-style: normal;
+    color: var(--accent-gold);
+    font-weight: bold;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .hud-clock {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    color: var(--accent-cyan);
+    text-shadow: var(--glow-sm);
+    letter-spacing: 2px;
+  }
+
+  .hud-date {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+
+  .status-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #00e676;
+    box-shadow: 0 0 8px #00e676;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .status-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #00e676;
+    text-transform: uppercase;
+  }
+
+  /* ── CATEGORY TABS ── */
+  .tab-bar {
+    position: relative; z-index: 10;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 16px 40px 0;
+    gap: 4px;
+    border-bottom: 1px solid var(--border-dim);
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 10px 20px;
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .tab:hover {
+    color: var(--accent-bright);
+    border-color: var(--border-dim);
+    background: rgba(33,150,243,0.05);
+  }
+
+  .tab.active {
+    color: var(--accent-cyan);
+    background: var(--bg-card);
+    border-color: var(--border-glow);
+    text-shadow: var(--glow-sm);
+  }
+
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 0; right: 0;
+    height: 1px;
+    background: var(--bg-card);
+  }
+
+  .tab-icon { margin-right: 6px; font-size: 12px; }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 10;
+    padding: 32px 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── PANEL ── */
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .panel-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 2px;
+    text-shadow: var(--glow-sm);
+  }
+
+  .panel-subtitle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+
+  /* ── CONVERSION CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  /* ── CONVERSION CARD ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-dim);
+    border-radius: 12px;
+    padding: 24px;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-sky), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover {
+    border-color: var(--border-glow);
+    background: var(--bg-card-hover);
+    box-shadow: var(--glow-md);
+  }
+
+  .card:hover::before { opacity: 1; }
+
+  .card-label {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label::before {
+    content: '';
+    display: inline-block;
+    width: 3px; height: 14px;
+    background: var(--accent-cyan);
+    border-radius: 2px;
+    box-shadow: var(--glow-sm);
+  }
+
+  /* ── INPUTS ── */
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .input-unit-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .input-wrapper { position: relative; }
+
+  .conv-input {
+    width: 100%;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-dim);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 18px;
+    padding: 12px 50px 12px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -moz-appearance: textfield;
+  }
+  .conv-input::-webkit-outer-spin-button,
+  .conv-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .conv-input:focus {
+    border-color: var(--accent-sky);
+    box-shadow: var(--glow-sm);
+  }
+
+  .input-suffix {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+
+  /* arrow divider */
+  .arrow-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 26px;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--accent-sky);
+    font-size: 18px;
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 0.2s, color 0.2s;
+    user-select: none;
+  }
+  .arrow-divider:hover { opacity: 1; color: var(--accent-cyan); }
+  .arrow-divider span {
+    font-size: 8px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+
+  /* ── FORMULA BOX ── */
+  .formula-box {
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: rgba(2,8,16,0.8);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    transition: border-color 0.2s;
+  }
+
+  .formula-box .formula-title {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .formula-box .formula-text {
+    color: var(--accent-gold);
+    font-size: 12px;
+  }
+
+  .card:hover .formula-box { border-color: rgba(33,150,243,0.2); }
+
+  /* ── TEMPERATURE SPECIAL ── */
+  .temp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 10;
+    padding: 20px 40px;
+    border-top: 1px solid var(--border-dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer-left {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .footer-right {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .footer-right strong { color: var(--accent-gold); font-style: normal; }
+
+  /* ── SCAN LINE EFFECT ── */
+  @keyframes scanline {
+    0%   { transform: translateY(-100%); }
+    100% { transform: translateY(100vh); }
+  }
+
+  .scanline {
+    pointer-events: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(transparent, rgba(33,150,243,0.08), transparent);
+    z-index: 9999;
+    animation: scanline 6s linear infinite;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    header, main, footer { padding: 20px; }
+    .tab-bar { padding: 12px 20px 0; }
+    .cards-grid { grid-template-columns: 1fr; }
+    .temp-grid { grid-template-columns: 1fr; }
+    .input-row { grid-template-columns: 1fr; }
+    .arrow-divider { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="header-badge">◈ Sistema di Conversione Unità di Misura</div>
+    <div class="header-title">SI <span>↔</span> IMPERIAL</div>
+    <div class="header-author">Developed by <em>Matteo Iannetti</em></div>
+  </div>
+  <div class="header-right">
+    <div class="hud-clock" id="clock">--:--:--</div>
+    <div class="hud-date" id="date-display">-- --- ----</div>
+    <div class="status-row">
+      <div class="status-dot"></div>
+      <div class="status-label">Systems Online</div>
+    </div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tab-bar" id="tabs">
+  <button class="tab active" data-panel="length"><span class="tab-icon">📐</span>Lunghezza</button>
+  <button class="tab" data-panel="mass"><span class="tab-icon">⚖️</span>Massa</button>
+  <button class="tab" data-panel="force"><span class="tab-icon">💥</span>Forza</button>
+  <button class="tab" data-panel="pressure"><span class="tab-icon">🌡</span>Pressione</button>
+  <button class="tab" data-panel="speed"><span class="tab-icon">🚀</span>Velocità</button>
+  <button class="tab" data-panel="temperature"><span class="tab-icon">🌡️</span>Temperatura</button>
+  <button class="tab" data-panel="power"><span class="tab-icon">⚡</span>Potenza</button>
+  <button class="tab" data-panel="area"><span class="tab-icon">▣</span>Area</button>
+</div>
+
+<!-- MAIN -->
+<main>
+
+  <!-- ══════════════════ LUNGHEZZA ══════════════════ -->
+  <div class="panel active" id="panel-length">
+    <div class="panel-header">
+      <div class="panel-title">LUNGHEZZA</div>
+      <div class="panel-subtitle">LENGTH · DISTANCE</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">Metri ↔ Piedi</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Metri (m)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="m_meters" placeholder="0" oninput="convert('m_meters','m_feet', v=>v*3.28084, v=>v/3.28084)">
+              <span class="input-suffix">m</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('m_meters','m_feet')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Piedi (ft)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="m_feet" placeholder="0" oninput="convert('m_feet','m_meters', v=>v/3.28084, v=>v*3.28084)">
+              <span class="input-suffix">ft</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">ft = m × 3.28084 &nbsp;|&nbsp; m = ft ÷ 3.28084</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Centimetri ↔ Pollici</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Centimetri (cm)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cm_cm" placeholder="0" oninput="convert('cm_cm','cm_in', v=>v/2.54, v=>v*2.54)">
+              <span class="input-suffix">cm</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('cm_cm','cm_in')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Pollici (in)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cm_in" placeholder="0" oninput="convert('cm_in','cm_cm', v=>v*2.54, v=>v/2.54)">
+              <span class="input-suffix">in</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">in = cm ÷ 2.54 &nbsp;|&nbsp; cm = in × 2.54</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Chilometri ↔ Miglia</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Chilometri (km)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="km_km" placeholder="0" oninput="convert('km_km','km_mi', v=>v*0.621371, v=>v/0.621371)">
+              <span class="input-suffix">km</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('km_km','km_mi')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Miglia (mi)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="km_mi" placeholder="0" oninput="convert('km_mi','km_km', v=>v/0.621371, v=>v*0.621371)">
+              <span class="input-suffix">mi</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">mi = km × 0.621371 &nbsp;|&nbsp; km = mi ÷ 0.621371</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Metri ↔ Iarde</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Metri (m)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="my_m" placeholder="0" oninput="convert('my_m','my_yd', v=>v*1.09361, v=>v/1.09361)">
+              <span class="input-suffix">m</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('my_m','my_yd')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Iarde (yd)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="my_yd" placeholder="0" oninput="convert('my_yd','my_m', v=>v/1.09361, v=>v*1.09361)">
+              <span class="input-suffix">yd</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">yd = m × 1.09361 &nbsp;|&nbsp; m = yd ÷ 1.09361</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Metri Nautici ↔ Miglia Naut.</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Metri (m)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nm_m" placeholder="0" oninput="convert('nm_m','nm_nm', v=>v/1852, v=>v*1852)">
+              <span class="input-suffix">m</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('nm_m','nm_nm')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Miglia Naut. (NM)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nm_nm" placeholder="0" oninput="convert('nm_nm','nm_m', v=>v*1852, v=>v/1852)">
+              <span class="input-suffix">NM</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">NM = m ÷ 1852 &nbsp;|&nbsp; m = NM × 1852</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ MASSA ══════════════════ -->
+  <div class="panel" id="panel-mass">
+    <div class="panel-header">
+      <div class="panel-title">MASSA</div>
+      <div class="panel-subtitle">MASS · WEIGHT</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">Chilogrammi ↔ Libbre</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kg (kg)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kg_kg" placeholder="0" oninput="convert('kg_kg','kg_lb', v=>v*2.20462, v=>v/2.20462)">
+              <span class="input-suffix">kg</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kg_kg','kg_lb')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Libbre (lb)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kg_lb" placeholder="0" oninput="convert('kg_lb','kg_kg', v=>v/2.20462, v=>v*2.20462)">
+              <span class="input-suffix">lb</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">lb = kg × 2.20462 &nbsp;|&nbsp; kg = lb ÷ 2.20462</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Grammi ↔ Once</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Grammi (g)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="g_g" placeholder="0" oninput="convert('g_g','g_oz', v=>v/28.3495, v=>v*28.3495)">
+              <span class="input-suffix">g</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('g_g','g_oz')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Once (oz)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="g_oz" placeholder="0" oninput="convert('g_oz','g_g', v=>v*28.3495, v=>v/28.3495)">
+              <span class="input-suffix">oz</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">oz = g ÷ 28.3495 &nbsp;|&nbsp; g = oz × 28.3495</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Tonnellate ↔ Ton (US)</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Tonnellate (t)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="t_t" placeholder="0" oninput="convert('t_t','t_ton', v=>v*1.10231, v=>v/1.10231)">
+              <span class="input-suffix">t</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('t_t','t_ton')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Ton USA (short ton)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="t_ton" placeholder="0" oninput="convert('t_ton','t_t', v=>v/1.10231, v=>v*1.10231)">
+              <span class="input-suffix">ton</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">ton = t × 1.10231 &nbsp;|&nbsp; t = ton ÷ 1.10231</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Chilogrammi ↔ Stone</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kilogrammi (kg)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ks_kg" placeholder="0" oninput="convert('ks_kg','ks_st', v=>v/6.35029, v=>v*6.35029)">
+              <span class="input-suffix">kg</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('ks_kg','ks_st')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Stone (st)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ks_st" placeholder="0" oninput="convert('ks_st','ks_kg', v=>v*6.35029, v=>v/6.35029)">
+              <span class="input-suffix">st</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">st = kg ÷ 6.35029 &nbsp;|&nbsp; kg = st × 6.35029</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ FORZA ══════════════════ -->
+  <div class="panel" id="panel-force">
+    <div class="panel-header">
+      <div class="panel-title">FORZA</div>
+      <div class="panel-subtitle">FORCE</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">Newton ↔ Libbra-forza</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Newton (N)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="n_n" placeholder="0" oninput="convert('n_n','n_lbf', v=>v*0.224809, v=>v/0.224809)">
+              <span class="input-suffix">N</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('n_n','n_lbf')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Libbra-forza (lbf)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="n_lbf" placeholder="0" oninput="convert('n_lbf','n_n', v=>v/0.224809, v=>v*0.224809)">
+              <span class="input-suffix">lbf</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">lbf = N × 0.224809 &nbsp;|&nbsp; N = lbf ÷ 0.224809</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Kilonewton ↔ Libbra-forza</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kilonewton (kN)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kn_kn" placeholder="0" oninput="convert('kn_kn','kn_lbf', v=>v*224.809, v=>v/224.809)">
+              <span class="input-suffix">kN</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kn_kn','kn_lbf')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Libbra-forza (lbf)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kn_lbf" placeholder="0" oninput="convert('kn_lbf','kn_kn', v=>v/224.809, v=>v*224.809)">
+              <span class="input-suffix">lbf</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">lbf = kN × 224.809 &nbsp;|&nbsp; kN = lbf ÷ 224.809</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Newton ↔ Kilogrammo-forza</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Newton (N)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nk_n" placeholder="0" oninput="convert('nk_n','nk_kgf', v=>v*0.101972, v=>v/0.101972)">
+              <span class="input-suffix">N</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('nk_n','nk_kgf')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Kgf (kgf)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nk_kgf" placeholder="0" oninput="convert('nk_kgf','nk_n', v=>v/0.101972, v=>v*0.101972)">
+              <span class="input-suffix">kgf</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">kgf = N × 0.101972 &nbsp;|&nbsp; N = kgf ÷ 0.101972</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Newton ↔ Dyne</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Newton (N)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nd_n" placeholder="0" oninput="convert('nd_n','nd_dyn', v=>v*1e5, v=>v/1e5)">
+              <span class="input-suffix">N</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('nd_n','nd_dyn')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Dyne (dyn)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="nd_dyn" placeholder="0" oninput="convert('nd_dyn','nd_n', v=>v/1e5, v=>v*1e5)">
+              <span class="input-suffix">dyn</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">dyn = N × 100,000 &nbsp;|&nbsp; N = dyn ÷ 100,000</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ PRESSIONE ══════════════════ -->
+  <div class="panel" id="panel-pressure">
+    <div class="panel-header">
+      <div class="panel-title">PRESSIONE</div>
+      <div class="panel-subtitle">PRESSURE</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">Pascal ↔ PSI</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Pascal (Pa)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="pa_pa" placeholder="0" oninput="convert('pa_pa','pa_psi', v=>v*0.000145038, v=>v/0.000145038)">
+              <span class="input-suffix">Pa</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('pa_pa','pa_psi')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">PSI (psi)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="pa_psi" placeholder="0" oninput="convert('pa_psi','pa_pa', v=>v/0.000145038, v=>v*0.000145038)">
+              <span class="input-suffix">psi</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">psi = Pa × 0.000145038 &nbsp;|&nbsp; Pa = psi ÷ 0.000145038</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Bar ↔ PSI</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Bar (bar)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="bar_bar" placeholder="0" oninput="convert('bar_bar','bar_psi', v=>v*14.5038, v=>v/14.5038)">
+              <span class="input-suffix">bar</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('bar_bar','bar_psi')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">PSI (psi)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="bar_psi" placeholder="0" oninput="convert('bar_psi','bar_bar', v=>v/14.5038, v=>v*14.5038)">
+              <span class="input-suffix">psi</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">psi = bar × 14.5038 &nbsp;|&nbsp; bar = psi ÷ 14.5038</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Atmosfere ↔ PSI</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Atmosfere (atm)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="atm_atm" placeholder="0" oninput="convert('atm_atm','atm_psi', v=>v*14.6959, v=>v/14.6959)">
+              <span class="input-suffix">atm</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('atm_atm','atm_psi')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">PSI (psi)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="atm_psi" placeholder="0" oninput="convert('atm_psi','atm_atm', v=>v/14.6959, v=>v*14.6959)">
+              <span class="input-suffix">psi</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">psi = atm × 14.6959 &nbsp;|&nbsp; atm = psi ÷ 14.6959</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">kPa ↔ inHg</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kilopascal (kPa)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kpa_kpa" placeholder="0" oninput="convert('kpa_kpa','kpa_inhg', v=>v*0.295301, v=>v/0.295301)">
+              <span class="input-suffix">kPa</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kpa_kpa','kpa_inhg')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Pollici Hg (inHg)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kpa_inhg" placeholder="0" oninput="convert('kpa_inhg','kpa_kpa', v=>v/0.295301, v=>v*0.295301)">
+              <span class="input-suffix">inHg</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">inHg = kPa × 0.295301 &nbsp;|&nbsp; kPa = inHg ÷ 0.295301</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ VELOCITÀ ══════════════════ -->
+  <div class="panel" id="panel-speed">
+    <div class="panel-header">
+      <div class="panel-title">VELOCITÀ</div>
+      <div class="panel-subtitle">SPEED · VELOCITY</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">km/h ↔ mph</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">km/h</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kmh_kmh" placeholder="0" oninput="convert('kmh_kmh','kmh_mph', v=>v*0.621371, v=>v/0.621371)">
+              <span class="input-suffix">km/h</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kmh_kmh','kmh_mph')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">mph</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kmh_mph" placeholder="0" oninput="convert('kmh_mph','kmh_kmh', v=>v/0.621371, v=>v*0.621371)">
+              <span class="input-suffix">mph</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">mph = km/h × 0.621371 &nbsp;|&nbsp; km/h = mph ÷ 0.621371</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">m/s ↔ ft/s</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">m/s</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ms_ms" placeholder="0" oninput="convert('ms_ms','ms_fps', v=>v*3.28084, v=>v/3.28084)">
+              <span class="input-suffix">m/s</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('ms_ms','ms_fps')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">ft/s</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ms_fps" placeholder="0" oninput="convert('ms_fps','ms_ms', v=>v/3.28084, v=>v*3.28084)">
+              <span class="input-suffix">ft/s</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">ft/s = m/s × 3.28084 &nbsp;|&nbsp; m/s = ft/s ÷ 3.28084</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Nodi ↔ km/h</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Nodi (kn)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kn_kn2" placeholder="0" oninput="convert('kn_kn2','kn_kmh', v=>v*1.852, v=>v/1.852)">
+              <span class="input-suffix">kn</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kn_kn2','kn_kmh')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">km/h</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kn_kmh" placeholder="0" oninput="convert('kn_kmh','kn_kn2', v=>v/1.852, v=>v*1.852)">
+              <span class="input-suffix">km/h</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">km/h = kn × 1.852 &nbsp;|&nbsp; kn = km/h ÷ 1.852</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">m/s ↔ km/h</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">m/s</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="msk_ms" placeholder="0" oninput="convert('msk_ms','msk_kmh', v=>v*3.6, v=>v/3.6)">
+              <span class="input-suffix">m/s</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('msk_ms','msk_kmh')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">km/h</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="msk_kmh" placeholder="0" oninput="convert('msk_kmh','msk_ms', v=>v/3.6, v=>v*3.6)">
+              <span class="input-suffix">km/h</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">km/h = m/s × 3.6 &nbsp;|&nbsp; m/s = km/h ÷ 3.6</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ TEMPERATURA ══════════════════ -->
+  <div class="panel" id="panel-temperature">
+    <div class="panel-header">
+      <div class="panel-title">TEMPERATURA</div>
+      <div class="panel-subtitle">TEMPERATURE</div>
+    </div>
+    <div class="cards-grid">
+
+      <!-- Celsius ↔ Fahrenheit ↔ Kelvin -->
+      <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-label">Celsius ↔ Fahrenheit ↔ Kelvin</div>
+        <div class="temp-grid">
+          <div class="input-group">
+            <div class="input-unit-label">Celsius (°C)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="temp_c" placeholder="0" oninput="tempConvert('c')">
+              <span class="input-suffix">°C</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <div class="input-unit-label">Fahrenheit (°F)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="temp_f" placeholder="0" oninput="tempConvert('f')">
+              <span class="input-suffix">°F</span>
+            </div>
+          </div>
+          <div class="input-group">
+            <div class="input-unit-label">Kelvin (K)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="temp_k" placeholder="0" oninput="tempConvert('k')">
+              <span class="input-suffix">K</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box" style="margin-top:18px;">
+          <div class="formula-title">◈ Formule</div>
+          <div class="formula-text">
+            °F = (°C × 9/5) + 32 &nbsp;|&nbsp; °C = (°F − 32) × 5/9<br>
+            K = °C + 273.15 &nbsp;|&nbsp; °C = K − 273.15<br>
+            K = (°F + 459.67) × 5/9 &nbsp;|&nbsp; °F = K × 9/5 − 459.67
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Celsius ↔ Rankine</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Celsius (°C)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cr_c" placeholder="0" oninput="convert('cr_c','cr_r', v=>(v+273.15)*1.8, v=>v/1.8-273.15)">
+              <span class="input-suffix">°C</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('cr_c','cr_r')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Rankine (°R)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cr_r" placeholder="0" oninput="convert('cr_r','cr_c', v=>v/1.8-273.15, v=>(v+273.15)*1.8)">
+              <span class="input-suffix">°R</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">°R = (°C + 273.15) × 1.8 &nbsp;|&nbsp; °C = °R ÷ 1.8 − 273.15</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ POTENZA ══════════════════ -->
+  <div class="panel" id="panel-power">
+    <div class="panel-header">
+      <div class="panel-title">POTENZA</div>
+      <div class="panel-subtitle">POWER</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">Watt ↔ Cavalli Vapore</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Watt (W)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="w_w" placeholder="0" oninput="convert('w_w','w_hp', v=>v*0.00134102, v=>v/0.00134102)">
+              <span class="input-suffix">W</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('w_w','w_hp')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">HP (hp)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="w_hp" placeholder="0" oninput="convert('w_hp','w_w', v=>v/0.00134102, v=>v*0.00134102)">
+              <span class="input-suffix">hp</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">hp = W × 0.00134102 &nbsp;|&nbsp; W = hp ÷ 0.00134102</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Kilowatt ↔ HP</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kilowatt (kW)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kw_kw" placeholder="0" oninput="convert('kw_kw','kw_hp', v=>v*1.34102, v=>v/1.34102)">
+              <span class="input-suffix">kW</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kw_kw','kw_hp')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">HP (hp)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kw_hp" placeholder="0" oninput="convert('kw_hp','kw_kw', v=>v/1.34102, v=>v*1.34102)">
+              <span class="input-suffix">hp</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">hp = kW × 1.34102 &nbsp;|&nbsp; kW = hp ÷ 1.34102</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Watt ↔ BTU/ora</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Watt (W)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="wb_w" placeholder="0" oninput="convert('wb_w','wb_btu', v=>v*3.41214, v=>v/3.41214)">
+              <span class="input-suffix">W</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('wb_w','wb_btu')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">BTU/h</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="wb_btu" placeholder="0" oninput="convert('wb_btu','wb_w', v=>v/3.41214, v=>v*3.41214)">
+              <span class="input-suffix">BTU/h</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">BTU/h = W × 3.41214 &nbsp;|&nbsp; W = BTU/h ÷ 3.41214</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">kW ↔ CV (PS Metrico)</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Kilowatt (kW)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kv_kw" placeholder="0" oninput="convert('kv_kw','kv_cv', v=>v*1.35962, v=>v/1.35962)">
+              <span class="input-suffix">kW</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('kv_kw','kv_cv')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">CV Metrico (PS)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="kv_cv" placeholder="0" oninput="convert('kv_cv','kv_kw', v=>v/1.35962, v=>v*1.35962)">
+              <span class="input-suffix">CV</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">CV = kW × 1.35962 &nbsp;|&nbsp; kW = CV ÷ 1.35962</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════ AREA ══════════════════ -->
+  <div class="panel" id="panel-area">
+    <div class="panel-header">
+      <div class="panel-title">AREA</div>
+      <div class="panel-subtitle">SURFACE · AREA</div>
+    </div>
+    <div class="cards-grid">
+
+      <div class="card">
+        <div class="card-label">m² ↔ ft²</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">m²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="m2_m" placeholder="0" oninput="convert('m2_m','m2_ft', v=>v*10.7639, v=>v/10.7639)">
+              <span class="input-suffix">m²</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('m2_m','m2_ft')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">ft²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="m2_ft" placeholder="0" oninput="convert('m2_ft','m2_m', v=>v/10.7639, v=>v*10.7639)">
+              <span class="input-suffix">ft²</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">ft² = m² × 10.7639 &nbsp;|&nbsp; m² = ft² ÷ 10.7639</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">cm² ↔ in²</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">cm²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cm2_cm" placeholder="0" oninput="convert('cm2_cm','cm2_in', v=>v*0.155, v=>v/0.155)">
+              <span class="input-suffix">cm²</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('cm2_cm','cm2_in')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">in²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="cm2_in" placeholder="0" oninput="convert('cm2_in','cm2_cm', v=>v/0.155, v=>v*0.155)">
+              <span class="input-suffix">in²</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">in² = cm² × 0.155 &nbsp;|&nbsp; cm² = in² ÷ 0.155</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">km² ↔ mi²</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">km²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="km2_km" placeholder="0" oninput="convert('km2_km','km2_mi', v=>v*0.386102, v=>v/0.386102)">
+              <span class="input-suffix">km²</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('km2_km','km2_mi')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">mi²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="km2_mi" placeholder="0" oninput="convert('km2_mi','km2_km', v=>v/0.386102, v=>v*0.386102)">
+              <span class="input-suffix">mi²</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">mi² = km² × 0.386102 &nbsp;|&nbsp; km² = mi² ÷ 0.386102</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Ettari ↔ Acri</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">Ettari (ha)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ha_ha" placeholder="0" oninput="convert('ha_ha','ha_ac', v=>v*2.47105, v=>v/2.47105)">
+              <span class="input-suffix">ha</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('ha_ha','ha_ac')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">Acri (ac)</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="ha_ac" placeholder="0" oninput="convert('ha_ac','ha_ha', v=>v/2.47105, v=>v*2.47105)">
+              <span class="input-suffix">ac</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">ac = ha × 2.47105 &nbsp;|&nbsp; ha = ac ÷ 2.47105</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">m² ↔ yd²</div>
+        <div class="input-row">
+          <div class="input-group">
+            <div class="input-unit-label">m²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="myd_m" placeholder="0" oninput="convert('myd_m','myd_yd', v=>v*1.19599, v=>v/1.19599)">
+              <span class="input-suffix">m²</span>
+            </div>
+          </div>
+          <div class="arrow-divider" onclick="swapFocus('myd_m','myd_yd')">⇄<span>SWAP</span></div>
+          <div class="input-group">
+            <div class="input-unit-label">yd²</div>
+            <div class="input-wrapper">
+              <input class="conv-input" type="number" id="myd_yd" placeholder="0" oninput="convert('myd_yd','myd_m', v=>v/1.19599, v=>v*1.19599)">
+              <span class="input-suffix">yd²</span>
+            </div>
+          </div>
+        </div>
+        <div class="formula-box">
+          <div class="formula-title">◈ Formula</div>
+          <div class="formula-text">yd² = m² × 1.19599 &nbsp;|&nbsp; m² = yd² ÷ 1.19599</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">◈ SI ↔ IMPERIAL CONVERTER &nbsp;|&nbsp; ALL RIGHTS RESERVED</div>
+  <div class="footer-right">Developed by <strong>Matteo Iannetti</strong></div>
+</footer>
+
+<script>
+  // ── CLOCK ──
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+    const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const d = String(now.getDate()).padStart(2,'0');
+    document.getElementById('date-display').textContent = `${d} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ── TABS ──
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+    });
+  });
+
+  // ── CONVERSION ──
+  function fmt(v) {
+    if (v === '' || v === null || isNaN(v)) return '';
+    const n = parseFloat(v);
+    if (Math.abs(n) < 1e-10 && n !== 0) return n.toExponential(6);
+    if (Math.abs(n) >= 1e10) return n.toExponential(6);
+    // Up to 8 significant digits
+    let str = parseFloat(n.toPrecision(8)).toString();
+    return str;
+  }
+
+  let _converting = false;
+  function convert(fromId, toId, forwardFn, reverseFn) {
+    if (_converting) return;
+    _converting = true;
+    const fromEl = document.getElementById(fromId);
+    const toEl   = document.getElementById(toId);
+    const raw = fromEl.value;
+    if (raw === '' || raw === '-') { toEl.value = ''; _converting = false; return; }
+    const v = parseFloat(raw);
+    toEl.value = isNaN(v) ? '' : fmt(forwardFn(v));
+    _converting = false;
+  }
+
+  // ── TEMPERATURE (3-way) ──
+  let _tempConverting = false;
+  function tempConvert(from) {
+    if (_tempConverting) return;
+    _tempConverting = true;
+    const cEl = document.getElementById('temp_c');
+    const fEl = document.getElementById('temp_f');
+    const kEl = document.getElementById('temp_k');
+    let c, f, k;
+    if (from === 'c') {
+      c = parseFloat(cEl.value);
+      if (isNaN(c)) { fEl.value=''; kEl.value=''; _tempConverting=false; return; }
+      f = c * 9/5 + 32;
+      k = c + 273.15;
+      fEl.value = fmt(f); kEl.value = fmt(k);
+    } else if (from === 'f') {
+      f = parseFloat(fEl.value);
+      if (isNaN(f)) { cEl.value=''; kEl.value=''; _tempConverting=false; return; }
+      c = (f - 32) * 5/9;
+      k = c + 273.15;
+      cEl.value = fmt(c); kEl.value = fmt(k);
+    } else {
+      k = parseFloat(kEl.value);
+      if (isNaN(k)) { cEl.value=''; fEl.value=''; _tempConverting=false; return; }
+      c = k - 273.15;
+      f = c * 9/5 + 32;
+      cEl.value = fmt(c); fEl.value = fmt(f);
+    }
+    _tempConverting = false;
+  }
+
+  // ── SWAP FOCUS ──
+  function swapFocus(id1, id2) {
+    const el1 = document.getElementById(id1);
+    const el2 = document.getElementById(id2);
+    const v1 = el1.value; const v2 = el2.value;
+    el1.value = v2; el2.value = v1;
+    el1.focus();
+  }
+</script>
+</body>
+</html>
